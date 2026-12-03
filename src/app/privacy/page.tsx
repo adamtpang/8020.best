@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <main className="trust-page">
       <h1>8020.best privacy policy</h1>
-      <p>Last updated: November 1, 2026.</p>
+      <p>Last updated: December 3, 2026.</p>
       <p>
         8020.best provides a web task prioritizer and a Chrome tab-management extension. The products are designed to keep working libraries on the user&apos;s device, while optional AI actions send only the information needed to complete the action that the user requested.
       </p>
@@ -28,6 +28,9 @@ export default function PrivacyPage() {
       <h2>Chrome extension data</h2>
       <p>
         The 8020 Chrome extension stores saved tab titles, URLs, Chrome tab-group names and colors, collection names, priority tiers, stars, task state, archive state, Trash state, and a Markdown snapshot in chrome.storage.local on the user&apos;s device. Core save, search, organize, export, and restore features do not require an account.
+      </p>
+      <p>
+        AI sorting works without any extra install. When you start a sort and have agreed to the in-extension disclosure, the extension sends the titles of the tabs being sorted (the web address when a tab has no title), the names of your collections, the text you wrote under &quot;What are you working on?&quot;, and a random install ID to 8020.best. 8020.best passes the titles, collection names, and that text to TypeSafe Jev through OpenRouter to get a priority and a topic for each tab, and returns the result. 8020.best does not store any of it: there is no account and no database, and the free monthly allowance is kept as a signed counter inside the extension. Server logs record only how many tabs were graded. Full web addresses, page contents, and your saved library are never sent.
       </p>
       <p>
         Optional AI features (sorting, assessment, chat, and optional auto-sort) are off until the user agrees to an in-extension disclosure, grants Chrome&apos;s companion permission, and installs the separate local companion. Each AI action is started by the user or by auto-sort the user switched on. For those actions the companion sends the titles of the tabs involved (a tab&apos;s web address only when it has no title), included memory text, collection names, the user&apos;s written goals and local priority context, and chat messages. Chat also sends the titles of currently open tabs. The companion passes this to the AI service it is configured with: Anthropic through the user&apos;s Claude CLI account, or TypeSafe Jev through OpenRouter. Webpage body content is never read or sent.
