@@ -53,12 +53,19 @@ export default function DownloadPage() {
         Export a backup from the library first if you want to be extra safe.
       </p>
 
-      <h2>Optional: AI sorting and chat</h2>
+      <h2>AI sorting is built in</h2>
       <p>
-        Everything above works without AI. To let 8020 sort tabs, grade them
-        against your goals, and answer questions about them, install the
-        small local companion. It needs <a href="https://nodejs.org">Node.js</a>{" "}
-        20 or newer.
+        Tell 8020 what you are working on, click Sort with AI, and it ranks
+        your saved tabs S to F. No extra install and no account. You get 500
+        free AI grades a month, and the first sort shows exactly what will be
+        sent before anything leaves your browser.
+      </p>
+
+      <h2>Optional: your own AI, plus chat</h2>
+      <p>
+        To run AI through your own account instead, and to chat with 8020
+        about your tabs, install the small local companion. It needs{" "}
+        <a href="https://nodejs.org">Node.js</a> 20 or newer.
       </p>
       <p className="download-actions">
         <a className="text-button" href={COMPANION_ZIP} download>
@@ -87,8 +94,9 @@ export default function DownloadPage() {
       <h2>What it can see</h2>
       <p>
         Saved tabs stay in local browser storage on your device. Nothing is
-        sent anywhere unless you turn on optional AI sorting, which needs a
-        separate local companion and your explicit permission. Read the{" "}
+        sent anywhere unless you use AI sorting and agree to its disclosure
+        first. Then only tab titles, your collection names, and what you
+        wrote about your goals are sent, and nothing is stored. Read the{" "}
         <Link href="/privacy">privacy policy</Link> for the details.
       </p>
 
