@@ -6,14 +6,14 @@
 export const EXTENSION_VERSION = "0.6.0";
 export const EXTENSION_ZIP = `/downloads/8020-extension-v${EXTENSION_VERSION}.zip`;
 export const EXTENSION_SHA256 =
-  "442cb87dccab59158b941642cfb42f18b7957c812895b4224b1156832a09eae8";
+  "fc2fcc66aada5f5c9af23d5188c0698707115df6a20fab77f18320c37b9a6bc9";
 // The download build carries a fixed public key, so every install gets this
 // ID and the companion installer trusts it without extra setup.
 export const EXTENSION_ID = "pmbemhkbddpopmlkmffpnfajaoggeafl";
 
 export const COMPANION_ZIP = `/downloads/8020-companion-v${EXTENSION_VERSION}.zip`;
 export const COMPANION_SHA256 =
-  "94e7ff9e995276d6175ce2bb42606fb00651d4df95733f39d26f9f4398c998fd";
+  "1ef9cd0af185890b018e76a579fb4dc6cc7f723e8822f6a4da0e552b337b4869";
 
 // Where every "Get 8020" button points. The Chrome Web Store listing is not
 // live yet; switch this to the store URL once it is.
