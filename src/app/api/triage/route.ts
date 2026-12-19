@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cleanStrings, clientIp } from "@/lib/guard";
-import { MAX_BATCH, MONTHLY_TABS, currentAllowance, issueToken, triageTitles } from "@/lib/triage";
+import { MAX_BATCH, MONTHLY_TABS, createTabLimiter, currentAllowance, issueToken, triageTitles } from "@/lib/triage";
 
 export const runtime = "nodejs";
+// Must stay above GRADING_BUDGET_MS in lib/triage.ts.
 export const maxDuration = 60;
 
 // Called by the 8020 extension, so the origin is chrome-extension://<id>
@@ -24,21 +25,7 @@ function cors(origin: string | null): Record<string, string> {
 // Spend ceilings on top of the per-install allowance. In memory, so per
 // server instance: a backstop against one abuser, not the main control. The
 // main control is the monthly limit set on the OpenRouter key itself.
-const HOUR = 60 * 60 * 1000;
-const PER_IP_TABS_PER_HOUR = 600;
-const GLOBAL_TABS_PER_HOUR = 6000;
-const used = new Map<string, { start: number; tabs: number }>();
-function spend(key: string, tabs: number, limit: number, now: number): boolean {
-  const w = used.get(key);
-  if (!w || now - w.start >= HOUR) {
-    if (used.size > 5000) for (const [k, v] of used) if (now - v.start >= HOUR) used.delete(k);
-    used.set(key, { start: now, tabs });
-    return tabs <= limit;
-  }
-  if (w.tabs + tabs > limit) return false;
-  w.tabs += tabs;
-  return true;
-}
+const spend = createTabLimiter(600, 6000);
 
 export async function OPTIONS(request: NextRequest) {
   return new NextResponse(null, { status: 204, headers: cors(request.headers.get("origin")) });
@@ -86,8 +73,7 @@ export async function POST(request: NextRequest) {
     }, 429);
   }
 
-  const now = Date.now();
-  if (!spend("global", titles.length, GLOBAL_TABS_PER_HOUR, now) || !spend(`ip:${clientIp(request.headers)}`, titles.length, PER_IP_TABS_PER_HOUR, now)) {
+  if (!spend(clientIp(request.headers), titles.length)) {
     return reply({ error: "8020 AI triage is busy right now. Try again in a little while. Your tabs were not changed." }, 429);
   }
 

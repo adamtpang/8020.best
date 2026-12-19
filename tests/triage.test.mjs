@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { MONTHLY_TABS, buildQuestions, buildState, currentAllowance, issueToken, pick, readToken, triageTitles, TIERS } from "../src/lib/triage.ts";
+import { GRADING_BUDGET_MS, MONTHLY_TABS, buildQuestions, buildState, createTabLimiter, currentAllowance, issueToken, pick, readToken, triageTitles, TIERS } from "../src/lib/triage.ts";
 
 const SECRET = "test-secret";
 const NOV = new Date("2026-11-15T12:00:00Z");
@@ -64,4 +65,40 @@ test("each tab gets its own grade, and a failed call leaves that tab ungraded", 
   ]);
   assert.equal(calls.length, 3);
   assert.equal(calls[0].model, "~typesafe/jev-latest");
+});
+
+test("a client over its own limit does not use up everyone else's hour", () => {
+  const spend = createTabLimiter(60, 120);
+  assert.equal(spend("1.1.1.1", 30, 0), true);
+  assert.equal(spend("1.1.1.1", 30, 0), true);
+  for (let i = 0; i < 20; i++) assert.equal(spend("1.1.1.1", 30, 0), false);
+  assert.equal(spend("2.2.2.2", 30, 0), true);
+  assert.equal(spend("3.3.3.3", 30, 0), true);
+  assert.equal(spend("4.4.4.4", 30, 0), false, "the overall ceiling still holds");
+  assert.equal(spend("4.4.4.4", 30, 60 * 60 * 1000), true, "and resets after an hour");
+});
+
+test("a slow AI service returns the finished grades and starts no calls after the cutoff", async () => {
+  let calls = 0;
+  const slow = (_url, init) => {
+    calls++;
+    if (JSON.parse(init.body).state.includes("quick")) {
+      return Promise.resolve({ ok: true, json: async () => ({ answers: { tier: { choice: "A" }, category: { choice: "Jobs" } } }) });
+    }
+    return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)));
+  };
+  const titles = ["quick tab", ...Array.from({ length: 29 }, (_, i) => `stuck ${i}`)];
+  // AbortSignal timers do not hold the process open, so keep it alive here.
+  const alive = setInterval(() => {}, 1000);
+  const out = await triageTitles(titles, "", [], "key", slow, NOV, 50).finally(() => clearInterval(alive));
+  assert.equal(out.length, 30);
+  assert.equal(out[0].tier, "A");
+  assert.ok(out.slice(1).every((t) => t.tier === null));
+  assert.equal(calls, 7, "one finished call plus the six in flight at the cutoff");
+});
+
+test("grading stops well before the route's time limit", () => {
+  const route = readFileSync(new URL("../src/app/api/triage/route.ts", import.meta.url), "utf8");
+  const maxDuration = Number(route.match(/maxDuration = (\d+)/)[1]);
+  assert.ok(GRADING_BUDGET_MS <= (maxDuration - 10) * 1000);
 });

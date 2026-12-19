@@ -31,6 +31,10 @@ const OTHER = "Other";
 
 export const MONTHLY_TABS = 500;
 export const MAX_BATCH = 30;
+const CALL_TIMEOUT_MS = 20_000;
+// Grading stops here so the finished grades and the allowance token get back
+// to the user before the route's 60s maxDuration kills the function.
+export const GRADING_BUDGET_MS = 45_000;
 const JEV_URL = "https://openrouter.ai/api/alpha/decisions";
 const JEV_MODEL = "~typesafe/jev-latest";
 
@@ -74,6 +78,32 @@ export function currentAllowance(token: unknown, installId: string, secret: stri
   const read = readToken(token, secret);
   if (read && read.id === installId && read.month === month) return read;
   return { id: installId, month, used: 0 };
+}
+
+// ---- hourly ceilings -----------------------------------------------------
+
+const HOUR = 60 * 60 * 1000;
+
+/**
+ * Counts tabs per client and overall, per hour. A request is counted only when
+ * both ceilings allow it, so a client over its own limit cannot use up everyone
+ * else's share by retrying.
+ */
+export function createTabLimiter(perIpPerHour: number, globalPerHour: number) {
+  const used = new Map<string, { start: number; tabs: number }>();
+  const current = (key: string, now: number) => {
+    const w = used.get(key);
+    return w && now - w.start < HOUR ? w : { start: now, tabs: 0 };
+  };
+  return (ip: string, tabs: number, now = Date.now()): boolean => {
+    if (used.size > 5000) for (const [k, w] of used) if (now - w.start >= HOUR) used.delete(k);
+    const everyone = current("global", now);
+    const client = current(`ip:${ip}`, now);
+    if (everyone.tabs + tabs > globalPerHour || client.tabs + tabs > perIpPerHour) return false;
+    used.set("global", { ...everyone, tabs: everyone.tabs + tabs });
+    used.set(`ip:${ip}`, { ...client, tabs: client.tabs + tabs });
+    return true;
+  };
 }
 
 // ---- Jev request ---------------------------------------------------------
@@ -124,21 +154,24 @@ export async function triageTitles(
   apiKey: string,
   request: typeof fetch = fetch,
   now = new Date(),
+  budgetMs = GRADING_BUDGET_MS,
 ): Promise<TriageTask[]> {
   const { categories, questions } = buildQuestions(buckets, goals);
   const today = now.toISOString().slice(0, 10);
   const results = new Array<TriageTask>(titles.length);
+  const deadline = AbortSignal.timeout(budgetMs);
   let next = 0;
   async function worker() {
     while (next < titles.length) {
       const i = next++;
       const text = titles[i];
       try {
+        deadline.throwIfAborted();
         const res = await request(JEV_URL, {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ model: JEV_MODEL, state: buildState(text, today), questions }),
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.any([deadline, AbortSignal.timeout(CALL_TIMEOUT_MS)]),
         });
         if (!res.ok) throw new Error(`jev ${res.status}`);
         const body = (await res.json()) as { answers?: Record<string, JevAnswer> };
