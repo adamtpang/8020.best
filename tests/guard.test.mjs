@@ -22,6 +22,15 @@ test("global limit caps total spend across IPs", () => {
   assert.equal(checkRequest("d", h("9.9.9.9"), { perIpPerHour: 10, globalPerHour: 3 })?.status, 429);
 });
 
+test("a client over its own limit does not use up everyone else's hour", () => {
+  resetGuardForTests();
+  const L = { perIpPerHour: 2, globalPerHour: 4 };
+  for (let i = 0; i < 2; i++) assert.equal(checkRequest("q", h("5.5.5.5"), L), null);
+  for (let i = 0; i < 20; i++) assert.equal(checkRequest("q", h("5.5.5.5"), L)?.status, 429);
+  for (let i = 0; i < 2; i++) assert.equal(checkRequest("q", h("6.6.6.6"), L), null);
+  assert.equal(checkRequest("q", h("7.7.7.7"), L)?.status, 429);
+});
+
 test("other websites cannot call the API, the site and previews can", () => {
   resetGuardForTests();
   const L = { perIpPerHour: 100, globalPerHour: 100 };
