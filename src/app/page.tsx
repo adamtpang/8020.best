@@ -182,7 +182,7 @@ export default function Home() {
           <h2>Your saved tabs stay on your device.</h2>
         </div>
         <p>
-          8020 stores the working library in Chrome local storage and includes no advertising, analytics, or remote telemetry. Optional AI triage requires a separately installed local companion, an explicit permission grant, and a user-started action. Core saving, search, organization, export, and restoration never depend on AI.
+          8020 stores the working library in Chrome local storage and includes no advertising, analytics, or remote telemetry. AI sorting is optional and off until you agree to an in-extension disclosure. It then sends tab titles to 8020.best, which stores nothing. Core saving, search, organization, export, and restoration never depend on AI.
         </p>
         <Link href="/privacy">Read the privacy policy</Link>
       </section>

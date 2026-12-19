@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     "ai-summary":
       "8020 is a free, local-first Chrome extension for saving, searching, prioritizing, and restoring browser tabs.",
     "ai-facts":
-      "Price: $0; no account required; saved-tab library stored in chrome.storage.local; optional AI requires a separately installed local companion and an explicit user action.",
+      "Price: $0; no account required; saved-tab library stored in chrome.storage.local; optional AI sorting (500 free tab grades a month, no install) sends tab titles only after the user agrees to a disclosure, and nothing is stored.",
   },
 };
 
@@ -97,7 +97,7 @@ const structuredData = {
         "Searchable local collections and Quick list",
         "S-to-F priority tiers and Your 20% focus queue",
         "Recoverable Trash, Undo, import, and export",
-        "Optional AI triage through a separately installed local companion",
+        "Built-in AI tab triage: rank saved tabs S to F against your own goals",
       ],
     },
     {

@@ -44,11 +44,12 @@ export function checkRequest(route: string, headers: Headers, limits: Limits, no
     return { error: "Requests from other sites are not allowed.", status: 403 };
   }
   sweep(now);
-  if (!hit(`${route}:global`, limits.globalPerHour, now)) {
-    return { error: "8020 is busy right now. Try again in a little while.", status: 429 };
-  }
+  // Per-IP first: a client over its own limit must not use up the shared one.
   if (!hit(`${route}:ip:${clientIp(headers)}`, limits.perIpPerHour, now)) {
     return { error: "You have hit the hourly limit for AI sorting. Try again within the hour.", status: 429 };
+  }
+  if (!hit(`${route}:global`, limits.globalPerHour, now)) {
+    return { error: "8020 is busy right now. Try again in a little while.", status: 429 };
   }
   return null;
 }
